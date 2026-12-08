@@ -1,0 +1,41 @@
+# ddp_test: short two-GPU correctness test (validation every epoch, patience 1). Not a result.
+# Based on config/pagecrop_9stage_replay.gin (the r=1.0 config). Changes: data lists
+# without any version of the 48 validation/test pieces, fresh start, paths, and the
+# batch size / learning rate / validation interval given below.
+
+# PATHS
+train_paths.data_path            = "/home/ubuntu/work/Jazzmuss_Data/jazzmus_pagecrop_clean"
+train_paths.checkpoint           = "/home/ubuntu/work/weights/smt_0.ckpt"
+train_paths.weights_dir          = "/home/ubuntu/work/runs/ddp_test"
+train_paths.synthetic_data_path  = "/home/ubuntu/work/Jazzmuss_Data/jazzmus_synthetic_clean"
+train_paths.resume               = None
+train_paths.resume_stage         = 1
+train_paths.wandb_name           = "ddp_test"
+
+# DATASET
+PageCropDataset.fixed_img_height = None
+PageCropDataset.system_height    = 256
+PageCropDataset.num_cl_stages    = 9
+PageCropDataset.final_stage      = 9
+PageCropDataset.curriculum_start = 1
+PageCropDataset.replay_ratio     = 1.0
+
+# CURRICULUM
+DynamicCurriculumAdvancer.num_cl_stages  = 9
+DynamicCurriculumAdvancer.ser_threshold  = 100.0
+DynamicCurriculumAdvancer.patience       = 1
+DynamicCurriculumAdvancer.final_patience = 10
+
+# MODEL
+SMT_Trainer.warmup_steps   = 150
+SMT_Trainer.load_pretrained = False
+# TRAINING HYPERPARAMS
+train_hparams.lr                        = 2e-5
+train_hparams.accumulate_grad_batches   = 1
+train_hparams.batch_size                = 2
+train_hparams.val_batch_size            = 1
+train_hparams.num_workers               = 8
+train_hparams.check_val_every_n_epoch   = 1
+
+# VOCAB
+make_vocabulary.pathToSave = "vocab"

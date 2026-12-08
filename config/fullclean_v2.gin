@@ -1,0 +1,41 @@
+# fullclean_v2 (2026-12-07): fully clean run on 4 GPUs. Init = staff model retrained on corrected data; corrected training lists; paper-era validation set and vocabulary. Paper settings: effective batch 8 (2 per GPU x 4), lr 5e-5, 150 warmup steps, replay 1.0, advance after 3 validation checks without improvement, final patience 10. Differences from the paper: no 20% SER readiness threshold; validation every 5 epochs instead of 10; stage 9 keeps batch 8.
+# Based on config/pagecrop_9stage_replay.gin (the r=1.0 config). Changes: data lists
+# without any version of the 48 validation/test pieces, fresh start, paths, and the
+# batch size / learning rate / validation interval given below.
+
+# PATHS
+train_paths.data_path            = "/home/ubuntu/work/Jazzmuss_Data/jazzmus_pagecrop_clean"
+train_paths.checkpoint           = "/home/ubuntu/work/weights/staff_clean.ckpt"
+train_paths.weights_dir          = "/home/ubuntu/work/runs/fullclean_v2"
+train_paths.synthetic_data_path  = "/home/ubuntu/work/Jazzmuss_Data/jazzmus_synthetic_clean"
+train_paths.resume               = None
+train_paths.resume_stage         = 1
+train_paths.wandb_name           = "fullclean_v2"
+
+# DATASET
+PageCropDataset.fixed_img_height = None
+PageCropDataset.system_height    = 256
+PageCropDataset.num_cl_stages    = 9
+PageCropDataset.final_stage      = 9
+PageCropDataset.curriculum_start = 1
+PageCropDataset.replay_ratio     = 1.0
+
+# CURRICULUM
+DynamicCurriculumAdvancer.num_cl_stages  = 9
+DynamicCurriculumAdvancer.ser_threshold  = 100.0
+DynamicCurriculumAdvancer.patience       = 3
+DynamicCurriculumAdvancer.final_patience = 10
+
+# MODEL
+SMT_Trainer.warmup_steps   = 150
+SMT_Trainer.load_pretrained = False
+# TRAINING HYPERPARAMS
+train_hparams.lr                        = 5e-5
+train_hparams.accumulate_grad_batches   = 1
+train_hparams.batch_size                = 2
+train_hparams.val_batch_size            = 1
+train_hparams.num_workers               = 20
+train_hparams.check_val_every_n_epoch   = 5
+
+# VOCAB
+make_vocabulary.pathToSave = "vocab"

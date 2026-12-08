@@ -1,0 +1,16 @@
+data/jazzmus_fullpage/jpg/img_2.jpg data/jazzmus_fullpage/gt/img_2.txt
+data/jazzmus_fullpage/jpg/img_40.jpg data/jazzmus_fullpage/gt/img_40.txt
+data/jazzmus_fullpage/jpg/img_45.jpg data/jazzmus_fullpage/gt/img_45.txt
+data/jazzmus_fullpage/jpg/img_64.jpg data/jazzmus_fullpage/gt/img_64.txt
+data/jazzmus_fullpage/jpg/img_72.jpg data/jazzmus_fullpage/gt/img_72.txt
+data/jazzmus_fullpage/jpg/img_98.jpg data/jazzmus_fullpage/gt/img_98.txt
+data/jazzmus_fullpage/jpg/img_113.jpg data/jazzmus_fullpage/gt/img_113.txt
+data/jazzmus_fullpage/jpg/img_141.jpg data/jazzmus_fullpage/gt/img_141.txt
+data/jazzmus_fullpage/jpg/img_161.jpg data/jazzmus_fullpage/gt/img_161.txt
+data/jazzmus_fullpage/jpg/img_162.jpg data/jazzmus_fullpage/gt/img_162.txt
+data/jazzmus_fullpage/jpg/img_210.jpg data/jazzmus_fullpage/gt/img_210.txt
+data/jazzmus_fullpage/jpg/img_235.jpg data/jazzmus_fullpage/gt/img_235.txt
+data/jazzmus_fullpage/jpg/img_244.jpg data/jazzmus_fullpage/gt/img_244.txt
+data/jazzmus_fullpage/jpg/img_251.jpg data/jazzmus_fullpage/gt/img_251.txt
+data/jazzmus_fullpage/jpg/img_267.jpg data/jazzmus_fullpage/gt/img_267.txt
+data/jazzmus_fullpage/jpg/img_281.jpg data/jazzmus_fullpage/gt/img_281.txt

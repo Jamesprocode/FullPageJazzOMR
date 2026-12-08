@@ -213,18 +213,21 @@ class SMT_Trainer(L.LightningModule):
             f"{step}/cer",
             100 if cer > 100 else cer,
             on_epoch=True,
+            sync_dist=True,
             prog_bar=False,
         )
         self.log(
             f"{step}/ser",
             100 if ser > 100 else ser,
             on_epoch=True,
+            sync_dist=True,
             prog_bar=True,
         )
         self.log(
             f"{step}/ler",
             100 if ler > 100 else ler,
             on_epoch=True,
+            sync_dist=True,
             prog_bar=False,
         )
 

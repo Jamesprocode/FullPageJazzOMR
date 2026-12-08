@@ -1,0 +1,41 @@
+# fullclean_aug (2026-12-07): the clean split made on 2026-08-07 for the memory experiment (memory_experiment/manifests/clean_split_seed42.json): validation and test pieces have one handwritten page each, pieces with several copies are wholly in training (245 handwritten pages). Synthetic renderings of the 48 held-out pieces left out. Init = staff model trained on this split. Other settings as fullclean_v2.
+# Based on config/pagecrop_9stage_replay.gin (the r=1.0 config). Changes: data lists
+# without any version of the 48 validation/test pieces, fresh start, paths, and the
+# batch size / learning rate / validation interval given below.
+
+# PATHS
+train_paths.data_path            = "/home/ubuntu/work/Jazzmuss_Data_aug/jazzmus_pagecrop"
+train_paths.checkpoint           = "/home/ubuntu/work/weights/staff_aug.ckpt"
+train_paths.weights_dir          = "/home/ubuntu/work/runs/fullclean_aug"
+train_paths.synthetic_data_path  = "/home/ubuntu/work/Jazzmuss_Data_aug/jazzmus_synthetic"
+train_paths.resume               = None
+train_paths.resume_stage         = 1
+train_paths.wandb_name           = "fullclean_aug"
+
+# DATASET
+PageCropDataset.fixed_img_height = None
+PageCropDataset.system_height    = 256
+PageCropDataset.num_cl_stages    = 9
+PageCropDataset.final_stage      = 9
+PageCropDataset.curriculum_start = 1
+PageCropDataset.replay_ratio     = 1.0
+
+# CURRICULUM
+DynamicCurriculumAdvancer.num_cl_stages  = 9
+DynamicCurriculumAdvancer.ser_threshold  = 25.0
+DynamicCurriculumAdvancer.patience       = 3
+DynamicCurriculumAdvancer.final_patience = 10
+
+# MODEL
+SMT_Trainer.warmup_steps   = 150
+SMT_Trainer.load_pretrained = False
+# TRAINING HYPERPARAMS
+train_hparams.lr                        = 5e-5
+train_hparams.accumulate_grad_batches   = 1
+train_hparams.batch_size                = 2
+train_hparams.val_batch_size            = 1
+train_hparams.num_workers               = 20
+train_hparams.check_val_every_n_epoch   = 5
+
+# VOCAB
+make_vocabulary.pathToSave = "vocab"

@@ -192,7 +192,55 @@ class CurriculumSMTTrainer(SMT_Trainer):
         self.log(f"{step}/root_ser",  agg["agg_root_ser"],
                  on_epoch=True, prog_bar=False)
 
+    def _gather_val_outputs(self):
+        """Multi-GPU: each process decoded only its share of the validation pages. Exchange the outputs
+        through small files so every process computes the metrics on ALL pages, with the same code as on one GPU."""
+        tr = self.trainer
+        if tr.world_size <= 1:
+            return
+        import json, os
+        from pathlib import Path
+        d = Path(f"/tmp/val_gather_{os.environ.get('MASTER_PORT', 'default')}")
+        d.mkdir(parents=True, exist_ok=True)
+        mine = d / f"rank{tr.global_rank}.json"
+        tmp = d / f"rank{tr.global_rank}.json.tmp"
+        tmp.write_text(json.dumps({"preds": self.preds, "grtrs": self.grtrs}))
+        os.replace(tmp, mine)
+        tr.strategy.barrier("val_gather")                 # every process has written its outputs
+        preds, grtrs = [], []
+        for r in range(tr.world_size):
+            o = json.loads((d / f"rank{r}.json").read_text())
+            preds += o["preds"]; grtrs += o["grtrs"]
+        local = len(self.preds)
+        self.preds, self.grtrs = preds, grtrs
+        if tr.is_global_zero:
+            print(f"  [Val] combined {len(preds)} predictions from {tr.world_size} processes (this one decoded {local})")
+        if os.environ.get("VAL_SELFCHECK") == "1" and tr.is_global_zero and preds:
+            # test only: decode every validation page in this one process and compare
+            from torch.utils.data import DataLoader
+            from jazzmus.dataset.smt_dataset import batch_preparation_img2seq
+            from jazzmus.dataset.eval_functions import compute_poliphony_metrics
+            dl = tr.val_dataloaders[0] if isinstance(tr.val_dataloaders, (list, tuple)) else tr.val_dataloaders
+            stage = int(self._stage_calculator(self.current_epoch)); old = self.model.maxlen
+            self.preds, self.grtrs = [], []
+            self.model.maxlen = min(old, max(512, stage * 550))
+            try:
+                with torch.no_grad(), tr.precision_plugin.forward_context():
+                    for b in DataLoader(dl.dataset, batch_size=1, shuffle=False, num_workers=0,
+                                        collate_fn=batch_preparation_img2seq):
+                        x, di, y, paths = b
+                        self.predict_output((x.to(self.device), di.to(self.device), y.to(self.device), paths))
+            finally:
+                self.model.maxlen = old
+            one = compute_poliphony_metrics(self.preds, self.grtrs); allp = compute_poliphony_metrics(preds, grtrs)
+            same = sorted(zip(self.preds, self.grtrs)) == sorted(zip(preds, grtrs))
+            print(f"  [Val-selfcheck] one process, {len(self.preds)} pages: CER/SER/LER = "
+                  f"{one[0]:.4f}/{one[1]:.4f}/{one[2]:.4f} | combined from {tr.world_size} processes, {len(preds)} pages: "
+                  f"{allp[0]:.4f}/{allp[1]:.4f}/{allp[2]:.4f} | identical outputs: {same}")
+            self.preds, self.grtrs = preds, grtrs
+
     def on_validation_epoch_end(self):
+        self._gather_val_outputs()
         # Guard: Lightning 2.x can call this hook twice (before and after callbacks),
         # the second time with empty preds/grtrs after super() already cleared them.
         if not self.preds:

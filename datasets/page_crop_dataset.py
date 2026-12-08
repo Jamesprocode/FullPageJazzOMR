@@ -37,7 +37,7 @@ import torch
 from PIL import Image
 from torch.utils.data import Dataset
 
-from jazzmus.dataset.data_preprocessing import augment, convert_img_to_tensor
+from jazzmus.dataset.data_preprocessing import augment, augment_page, convert_img_to_tensor
 from jazzmus.dataset.tokenizer import process_text
 
 TOKENIZER_TYPE = "medium"
@@ -360,16 +360,6 @@ class PageCropDataset(Dataset):
             max_n = max(self._eligible_for.keys())
             clamped = min(stage, max_n)
 
-            # Val: strict — only samples with n == current stage (flat, ~105/stage)
-            if self.split == "val":
-                self._cached_eligible = [
-                    i for i, (_, _, n) in enumerate(self.samples) if n == clamped
-                ]
-                self._cached_stage = stage
-                n_dist = dict(sorted(Counter(self.samples[i][2] for i in self._cached_eligible).items()))
-                print(f"  [Dataset/val] stage={stage}  eligible={len(self._cached_eligible)}  n_dist={n_dist}")
-                return self._cached_eligible
-
             current_eligible = list(self._eligible_for.get(clamped, self._eligible_for[max_n]))
 
             # ── experience replay: add fraction of each previous stage (train only) ──
@@ -467,7 +457,7 @@ class PageCropDataset(Dataset):
             img = cv2.resize(img, (target_w, target_h), interpolation=cv2.INTER_LINEAR)
 
         if self.do_augment:
-            x = augment(img)
+            x = augment_page(img, n)     # same recipe as the staff-level augment(), geometry scaled per staff
         else:
             x = convert_img_to_tensor(img)
 

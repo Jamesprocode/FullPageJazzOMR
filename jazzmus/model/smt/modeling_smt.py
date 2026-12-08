@@ -30,6 +30,8 @@ class PositionalEncoding2D(nn.Module):
         Add 2D positional encoding to x
         x: (B, C, H, W)
         """
+        if self.pe.device != x.device:      # multi-GPU: the table is created on the first GPU; move it once
+            self.pe = self.pe.to(x.device)
         return x + self.pe[:, :, :x.size(2), :x.size(3)]
 
     def get_pe_by_size(self, h, w, device):

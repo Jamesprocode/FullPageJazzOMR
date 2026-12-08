@@ -196,6 +196,96 @@ def augment(image):
     return image
 
 
+from torchvision.transforms import functional as TF
+
+
+def _perspective_points(width, height, distortion_scale, n_systems):
+    """Corner targets as in torchvision.transforms.RandomPerspective.get_params, except that the vertical
+    range is distortion_scale * (height / n_systems) / 2 instead of distortion_scale * height / 2.
+    For n_systems == 1 the two are the same."""
+    half_w = width // 2
+    half_row = (height / max(1, n_systems)) / 2.0
+    dx = int(distortion_scale * half_w)
+    dy = int(distortion_scale * half_row)
+
+    def r(hi):
+        return int(torch.randint(0, hi + 1, size=(1,)).item())
+
+    topleft = [r(dx), r(dy)]
+    topright = [width - 1 - r(dx), r(dy)]
+    botright = [width - 1 - r(dx), height - 1 - r(dy)]
+    botleft = [r(dx), height - 1 - r(dy)]
+    startpoints = [[0, 0], [width - 1, 0], [width - 1, height - 1], [0, height - 1]]
+    endpoints = [topleft, topright, botright, botleft]
+    return startpoints, endpoints
+
+
+def augment_page(image, n_systems=1):
+    """Training augmentation for a page crop that shows `n_systems` staves stacked vertically.
+
+    image: uint8 grayscale array (H, W). Returns a float tensor (1, H, W) in [0, 1]; the size does not change.
+
+    Differences from augment():
+      * perspective: the vertical corner shift is limited to d * (H / n_systems) / 2 (d ~ U(0, 0.3)), i.e. the
+        same fraction of ONE staff row that augment() uses on a single-staff image. augment() on a 10-staff
+        page would shift corners by up to 1.5 staff rows (tilt up to about 11 degrees).
+      * elastic distortion: grid (k, k * n_systems) instead of (k, k), so every staff row gets the k x k grid
+        that a single-staff image gets.
+      * the +-16 px projective jitter (RandomTransform) is applied to single-staff crops only: on a multi-staff
+        crop it changes the image by well under 1 % and is the most expensive step (scikit-image warp in
+        float64 over the whole page).
+    Everything else (probabilities, erosion/dilation kernels, brightness, contrast, white fill) is unchanged.
+    """
+    n_systems = max(1, int(n_systems))
+    distortion_perspective = np.random.uniform(0, 0.3)
+
+    elastic_dist_magnitude = np.random.randint(1, 20 + 1)
+    elastic_dist_kernel = np.random.randint(1, 3 + 1)
+    magnitude_w, magnitude_h = (
+        (elastic_dist_magnitude, 1)
+        if np.random.randint(2) == 0
+        else (1, elastic_dist_magnitude)
+    )
+    kernel_h = np.random.randint(1, 3 + 1)
+    kernel_w = np.random.randint(1, 3 + 1)
+
+    br_factor = np.random.uniform(0.7, 1.2)
+    ctr_factor = np.random.uniform(0.5, 1.5)
+
+    if np.random.randint(2) == 0:
+        dilation_erosion = Erosion((kernel_w, kernel_h), 1)
+    else:
+        dilation_erosion = Dilation((kernel_w, kernel_h), 1)
+
+    img = TF.to_pil_image(image)
+    w, h = img.size
+    startpoints, endpoints = _perspective_points(w, h, distortion_perspective, n_systems)
+    img = TF.perspective(img, startpoints, endpoints, interpolation=TF.InterpolationMode.BILINEAR, fill=255)
+
+    steps = [
+        transforms.RandomApply(
+            [
+                ElasticDistortion(
+                    grid=(elastic_dist_kernel, elastic_dist_kernel * n_systems),
+                    magnitude=(magnitude_w, magnitude_h),
+                    min_sep=(1, 1),
+                )
+            ],
+            p=0.2,
+        )
+    ]
+    if n_systems == 1:
+        steps.append(transforms.RandomApply([RandomTransform(16)], p=0.2))
+    steps += [
+        transforms.RandomApply([dilation_erosion], p=0.2),
+        transforms.RandomApply([BrighnessAjust(br_factor)], p=0.2),
+        transforms.RandomApply([ContrastAdjust(ctr_factor)], p=0.2),
+        transforms.Grayscale(),
+        transforms.ToTensor(),
+    ]
+    return transforms.Compose(steps)(img)
+
+
 def convert_img_to_tensor(image, force_one_channel=False):
     transform = transforms.Compose(
         [transforms.ToPILImage(), transforms.Grayscale(), transforms.ToTensor()]

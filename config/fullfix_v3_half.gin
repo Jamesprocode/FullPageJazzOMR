@@ -1,0 +1,40 @@
+# fullfix_v3_half (used only after an out-of-memory restart in stages 1-8: 1 page per GPU, learning rate halved with the batch, 2000 steps per check so a check sees the same number of pages). Otherwise as fullfix_v3: (2026-12-07): corrected re-run on the single-copy split (v3: held-out pieces have exactly one handwritten copy; 26 of the paper's 32 test pages; 245 handwritten and 230 synthetic pages in training), 4 GPUs. Changes against fullclean_aug: token layers of the staff model copied by token name at the start; page augmentation on; a check every 1000 steps (8000 pages); a stage ends after 3 checks in a row without a new best once its best is under 25% (a check above 25% does not restart the count; at most 15 checks after the first one under 25%; best check restored); 25% stop rule unchanged.
+train_paths.data_path            = "/home/ubuntu/work/Jazzmuss_Data_v3/jazzmus_pagecrop"
+train_paths.checkpoint           = "/home/ubuntu/work/weights/staff_v3.ckpt"
+train_paths.weights_dir          = "/home/ubuntu/work/runs/fullfix_v3"
+train_paths.synthetic_data_path  = "/home/ubuntu/work/Jazzmuss_Data_v3/jazzmus_synthetic"
+train_paths.resume               = None
+train_paths.resume_stage         = 1
+train_paths.wandb_name           = "fullfix_v3"
+
+PageCropDataset.fixed_img_height = None
+PageCropDataset.system_height    = 256
+PageCropDataset.num_cl_stages    = 9
+PageCropDataset.final_stage      = 9
+PageCropDataset.curriculum_start = 1
+PageCropDataset.replay_ratio     = 1.0
+
+DynamicCurriculumAdvancer.num_cl_stages  = 9
+DynamicCurriculumAdvancer.ser_threshold  = 28.0
+DynamicCurriculumAdvancer.patience       = 5
+DynamicCurriculumAdvancer.final_patience = 1000
+
+SMT_Trainer.warmup_steps   = 150
+SMT_Trainer.load_pretrained = False
+
+train_hparams.lr                        = 5e-5
+train_hparams.accumulate_grad_batches   = 1
+train_hparams.batch_size                = 1
+train_hparams.val_batch_size            = 1
+train_hparams.num_workers               = 20
+train_hparams.check_val_every_n_epoch   = 1
+
+run_extras.augment                 = True
+run_extras.steps_per_check         = 2000
+run_extras.advance_after_pass      = 0
+run_extras.advance_patience        = 5
+run_extras.advance_max_checks      = 15
+run_extras.decide_on_current_check = True
+run_extras.lr_override             = 2.5e-5
+
+make_vocabulary.pathToSave = "vocab"

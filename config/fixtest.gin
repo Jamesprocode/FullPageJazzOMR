@@ -1,0 +1,40 @@
+# fixtest (2026-12-07): one-GPU test of the corrected start on the August split. Fresh start from the August staff model
+# with (1) token layers copied by token name, (2) page augmentation on. Checks every 300 steps at batch 8, as in stage 1
+# of the 09:17 run (fullclean_aug), so the two stage-1 curves can be compared. Stage ends 16 checks after first pass.
+train_paths.data_path            = "/home/ubuntu/work/Jazzmuss_Data_aug/jazzmus_pagecrop_val15"
+train_paths.checkpoint           = "/home/ubuntu/work/weights/staff_aug.ckpt"
+train_paths.weights_dir          = "/home/ubuntu/work/runs/fixtest"
+train_paths.synthetic_data_path  = "/home/ubuntu/work/Jazzmuss_Data_aug/jazzmus_synthetic"
+train_paths.resume               = None
+train_paths.resume_stage         = 1
+train_paths.wandb_name           = "fixtest"
+
+PageCropDataset.fixed_img_height = None
+PageCropDataset.system_height    = 256
+PageCropDataset.num_cl_stages    = 9
+PageCropDataset.final_stage      = 9
+PageCropDataset.curriculum_start = 1
+PageCropDataset.replay_ratio     = 1.0
+
+DynamicCurriculumAdvancer.num_cl_stages  = 9
+DynamicCurriculumAdvancer.ser_threshold  = 25.0
+DynamicCurriculumAdvancer.patience       = 5
+DynamicCurriculumAdvancer.final_patience = 1000
+
+SMT_Trainer.warmup_steps   = 150
+SMT_Trainer.load_pretrained = False
+
+train_hparams.lr                        = 5e-5
+train_hparams.accumulate_grad_batches   = 1
+train_hparams.batch_size                = 8
+train_hparams.val_batch_size            = 1
+train_hparams.num_workers               = 16
+train_hparams.check_val_every_n_epoch   = 1
+
+run_extras.augment                 = True
+run_extras.steps_per_check         = 300
+run_extras.advance_after_pass      = 16
+run_extras.decide_on_current_check = True
+run_extras.lr_override             = None
+
+make_vocabulary.pathToSave = "vocab"
